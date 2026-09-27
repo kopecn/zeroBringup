@@ -15,7 +15,7 @@
 
 set -euo pipefail
 
-# --- Positional contract (forwarded by zeroBringup.sh to every sub-script) ----
+# --- Positional contract (forwarded by zeroBringupHostWorkstation.sh) ---------
 # $1 = GitHub project/owner, $2 = GitHub user, $3 = OS type, $4 = install
 # branch. Accepted for a uniform calling convention; this script uses none.
 # shellcheck disable=SC2034

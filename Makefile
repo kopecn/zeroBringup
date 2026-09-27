@@ -4,20 +4,29 @@ UNAME_S := $(shell uname -s)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help open-github run run-local run-prod
+.PHONY: help open-github workstation workstation-local workstation-prod automation-host automation-host-local automation-host-prod
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-23s\033[0m %s\n", $$1, $$2}'
 
-run: ## run the bootstrap (fetches sub-scripts via curl)
-	@bash zeroBringup.sh
+workstation: ## Bootstrap a developer workstation
+	@bash zeroBringupHostWorkstation.sh
 
-run-local: ## run the bootstrap against local sub-scripts (bypass CDN cache)
-	@bash zeroBringup.sh --local
+workstation-local: ## Bootstrap a workstation with local sub-scripts
+	@bash zeroBringupHostWorkstation.sh --local
 
-run-prod: ## run the bootstrap against the released (prod) branch
-	@bash zeroBringup.sh --prod
+workstation-prod: ## Bootstrap a workstation from the prod branch
+	@bash zeroBringupHostWorkstation.sh --prod
+
+automation-host: ## Enable an Ubuntu/macOS host for Ansible access
+	@bash zeroBringupAutomationHost.sh
+
+automation-host-local: ## Enable Ansible access with local sub-scripts
+	@bash zeroBringupAutomationHost.sh --local
+
+automation-host-prod: ## Enable Ansible access from the prod branch
+	@bash zeroBringupAutomationHost.sh --prod
 
 open-github: ## Open the GitHub repository in the default browser (macOS/Linux)
 	@remote=$$(git remote | head -1); \

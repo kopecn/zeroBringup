@@ -1,8 +1,9 @@
 #!/bin/bash
 # =============================================================================
-# Description  : Bootstraps a new macOS or Ubuntu development environment by
+# Script Name  : zeroBringupHostWorkstation.sh
+# Description  : Bootstraps a new macOS or Ubuntu development workstation by
 #                downloading and running each setup script in sequence.
-# Usage        : bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/main/zeroBringup.sh)"
+# Usage        : bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/dev/zeroBringupHostWorkstation.sh)"
 #                (Forking? This bootstrap URL is fixed — it's how the shell
 #                reaches this file — so edit the owner/repo here to match your
 #                fork, then update the DEFAULT_* fork variables below.)
@@ -11,12 +12,12 @@
 # Flags        : --local  Source sub-scripts from the sibling zeroScripts/
 #                         directory instead of fetching them via curl. Bypasses
 #                         raw.githubusercontent.com CDN caching for testing;
-#                         used by `make run-local`.
+#                         used by `make workstation-local`.
 #                --prod   Run against the released branch ($PROD_BRANCH)
 #                         instead of the canonical default ($DEFAULT_BRANCH).
 #                         Switches BOTH the branch sub-scripts are fetched from
 #                         and the branch checked out in every repo installed;
-#                         used by `make run-prod`.
+#                         used by `make workstation-prod`.
 # Side Effects : Delegates all side effects to the sub-scripts below.
 # =============================================================================
 set -euo pipefail
@@ -65,7 +66,8 @@ GITHUB_BASE_URL="https://raw.githubusercontent.com/${DEFAULT_GITHUB_PROJECT}/${D
 
 if [[ "$USE_LOCAL" -eq 1 ]]; then
     # Resolve the local sub-script root relative to this file. Requires running
-    # as a real file (bash zeroBringup.sh), not the curl-pipe entrypoint.
+    # as a real file (bash zeroBringupHostWorkstation.sh), not the curl-pipe
+    # entrypoint.
     LOCAL_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/${DEFAULT_LAUNCH_SCRIPT}"
     echo "🧪 LOCAL mode: sourcing sub-scripts from ${LOCAL_SCRIPTS_DIR} (CDN bypassed)"
 fi

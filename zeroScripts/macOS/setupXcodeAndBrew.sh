@@ -14,7 +14,7 @@
 set -euo pipefail
 IFS=$'\n\t'
 
-# --- Positional contract (forwarded by zeroBringup.sh to every sub-script) ----
+# --- Positional contract (forwarded by zeroBringupHostWorkstation.sh) ---------
 # $1 = GitHub project/owner, $2 = GitHub user, $4 = install branch. Accepted
 # for a uniform calling convention; only $3 (OS type) is consumed, as the
 # sanity guard below.

@@ -14,12 +14,12 @@
 #                $4 = branch to check out after clone, and forwarded through
 #                     `make install-bash-tools` to every repo bashTools pulls
 #                     (defaults to dev)
-#                All are forwarded by zeroBringup.sh; defaults let this run
-#                standalone.
+#                All are forwarded by zeroBringupHostWorkstation.sh; defaults
+#                let this run standalone.
 # =============================================================================
 set -euo pipefail
 
-# --- Positional contract (forwarded by zeroBringup.sh to every sub-script) ----
+# --- Positional contract (forwarded by zeroBringupHostWorkstation.sh) ---------
 GITHUB_PROJECT="${1:-kopecn}"   # account that OWNS the repos being cloned
 # shellcheck disable=SC2034
 GITHUB_USER="${2:-kopecn}"      # identity of the person running the bootstrap

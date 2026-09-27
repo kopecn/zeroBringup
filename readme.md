@@ -1,67 +1,108 @@
 # Zero Bringup
 
-Default (canonical `dev` branch):
+Zero Bringup has two independent entry points. A machine can be a developer
+workstation, an Ansible-managed automation host, or both; neither bootstrap
+runs or depends on the other.
+
+## Developer workstation
+
+The workstation bootstrap configures a fresh macOS or Ubuntu development
+environment: prerequisites, Git, GitHub SSH authentication, and the personal
+repository/tooling layout.
+
+Canonical `dev` branch:
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/dev/zeroBringup.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/dev/zeroBringupHostWorkstation.sh)"
 ```
 
-Released (`prod` branch) — opt in with `--prod`:
+Released `prod` branch:
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/prod/zeroBringup.sh)" zeroBringup.sh --prod
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/prod/zeroBringupHostWorkstation.sh)" zeroBringupHostWorkstation.sh --prod
 ```
 
-`dev` is the default everywhere: it is the branch sub-scripts are fetched from and the branch checked out in every repo the bootstrap installs. `--prod` switches the whole chain at once. The extra `zeroBringup.sh` argument is `$0` for the piped script — `bash -c` needs it before flags reach `$1`.
+`dev` is the default throughout the workstation chain. `--prod` switches both
+the downloaded sub-scripts and every repository installed downstream. The
+extra script-name argument supplies `$0`, which `bash -c` requires before flags.
 
-Bootstraps a fresh **macOS** or **Ubuntu** machine into a ready-to-work
-development environment with a single command. `zeroBringup.sh` detects the OS,
-runs the matching per-OS setup batch (install prerequisites, git), then a shared
-`common` batch (SSH/GitHub, clone repos, wire up PATH). Each sub-script is
-fetched from GitHub and piped into `bash` individually so interactive prompts
-keep working.
+## Automation host
+
+The automation-host bootstrap independently enables an Ubuntu or macOS machine
+for an initial password-based Ansible connection.
+
+Canonical `dev` branch:
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/dev/zeroBringupAutomationHost.sh)"
+```
+
+Released `prod` branch:
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/kopecn/zeroBringup/refs/heads/prod/zeroBringupAutomationHost.sh)" zeroBringupAutomationHost.sh --prod
+```
+
+It first asks whether to proceed. Choosing yes always uses the current non-root
+host username (`$SUDO_USER` when launched through `sudo`, otherwise `id -un`)
+and an operating-system password prompt. No password can be supplied through a
+zeroBringup option or environment variable, and no password is stored by these
+scripts.
+
+On Ubuntu, it:
+
+- installs and starts `openssh-server`;
+- adds the current user to the `sudo` group;
+- invokes `passwd` to securely set and confirm that user's password;
+- enables SSH password authentication; and
+- permits the `OpenSSH` UFW profile when UFW is active.
+
+On macOS, it:
+
+- securely verifies the current user's existing login password with `dscl`;
+- ensures the current user is in the `admin` group;
+- enables SSH password authentication; and
+- enables macOS Remote Login.
+
+Recent macOS versions may require the terminal application to have Full Disk
+Access before `systemsetup` can enable Remote Login. Network, router, or cloud
+firewalls outside UFW/macOS still need to permit the reported SSH port.
+
+Password access is intended only for first contact. The downstream playbook
+should install its permanent SSH key, disable password authentication, and
+remove `/etc/ssh/sshd_config.d/00-zero-bringup.conf` when bootstrap access is no
+longer required.
+
+## How the entry points compose
+
+```mermaid
+flowchart LR
+    Host["New macOS or Ubuntu host"] --> Choice{"Choose either or both"}
+    Choice --> Workstation["zeroBringupHostWorkstation.sh"]
+    Choice --> Automation["zeroBringupAutomationHost.sh"]
+    Workstation --> DevReady["Developer tools ready"]
+    Automation --> Prompt{"Enable Ansible SSH access?"}
+    Prompt -->|yes| Managed["Current user + sshd/Remote Login"]
+    Prompt -->|no| Skip["No automation-host changes"]
+```
 
 ## Layout
 
-Scripts live in `zeroScripts/`, split by responsibility:
+| Path | Runs on | Purpose |
+| --- | --- | --- |
+| `zeroBringupHostWorkstation.sh` | macOS, Ubuntu | Independent developer-workstation entry point |
+| `zeroBringupAutomationHost.sh` | macOS, Ubuntu | Independent Ansible-host entry point |
+| `zeroScripts/macOS/setupXcodeAndBrew.sh` | macOS | Install Xcode Command Line Tools and Homebrew |
+| `zeroScripts/macOS/setupGit.sh` | macOS | Install and configure Git |
+| `zeroScripts/ubuntu/setupGit.sh` | Ubuntu | Install and configure Git |
+| `zeroScripts/macOS/setupHostSSH.sh` | macOS | Enable current-user SSH access and Remote Login |
+| `zeroScripts/ubuntu/setupHostSSH.sh` | Ubuntu | Enable current-user SSH access and OpenSSH server |
+| `zeroScripts/common/setupSSHandGithub.sh` | both | Configure outbound GitHub SSH authentication |
+| `zeroScripts/common/pullBashTools.sh` | both | Clone and install personal repositories/tools |
 
-| Folder    | Script                 | Runs on | Purpose                                             |
-| --------- | ---------------------- | ------- | --------------------------------------------------- |
-| `macOS/`  | `setupXcodeAndBrew.sh` | macOS   | Install Xcode Command Line Tools + Homebrew         |
-| `macOS/`  | `setupGit.sh`          | macOS   | `brew install git`; set global user.name/email      |
-| `ubuntu/` | `setupGit.sh`          | Ubuntu  | `apt install git`; set global user.name/email       |
-| `common/` | `setupSSHandGithub.sh` | both    | Generate ED25519 SSH key, configure & verify GitHub |
-| `common/` | `pullBashTools.sh`     | both    | Clone personal repos into the standard layout       |
+For local testing, use the explicit Make targets:
 
-The OS-specific batch runs first (it installs the prerequisites the common batch
-depends on), then the common batch runs identically on both platforms.
-
-## Flow
-
-```mermaid
-flowchart TD
-    Start(["curl to bash: zeroBringup.sh"]) --> Detect{"Detect OS"}
-    Detect -->|Darwin| MacBatch
-    Detect -->|Ubuntu| UbuntuBatch
-    Detect -->|other| Unsupported(["Unsupported OS — exit 1"])
-
-    subgraph MacBatch ["macOS batch"]
-        direction TB
-        M1["setupXcodeAndBrew.sh<br/>Xcode CLT + Homebrew"] --> M2["setupGit.sh<br/>brew install git + config"]
-    end
-
-    subgraph UbuntuBatch ["ubuntu batch"]
-        direction TB
-        U1["setupGit.sh<br/>apt install git + config"]
-    end
-
-    MacBatch --> Common
-    UbuntuBatch --> Common
-
-    subgraph Common ["common batch"]
-        direction TB
-        C1["setupSSHandGithub.sh<br/>SSH key + GitHub auth"] --> C2["pullBashTools.sh<br/>clone repos"] --> C3["fixme.sh<br/>PATH wiring"]
-    end
-
-    Common --> Done(["Environment ready"])
+```sh
+make workstation-local
+make automation-host-local
 ```

@@ -2,14 +2,18 @@
 # =============================================================================
 # Script Name  : setupXcodeAndBrew.sh (macOS)
 # Description  : Ensures the Xcode Command Line Tools (CLT) and Homebrew are
-#                installed — the prerequisites every later macOS setup script
-#                depends on. Idempotent: skips whatever is already present.
+#                installed, then installs the latest full Xcode via `xcodes` —
+#                the prerequisites every later macOS setup script depends on.
+#                Idempotent: skips whatever is already present.
 # Prerequisites: macOS (Darwin); internet access; an administrator account
-#                (the CLT and Homebrew installers prompt for the login password)
+#                (the CLT and Homebrew installers prompt for the login password;
+#                `xcodes` prompts for an Apple ID to download Xcode)
 # Side Effects : Installs the Command Line Tools via `xcode-select --install`;
 #                installs Homebrew via its official install script; appends the
 #                `brew shellenv` line to ~/.zprofile on Apple Silicon so brew is
-#                on PATH in future shells.
+#                on PATH in future shells; installs `xcodes` via Homebrew; installs
+#                the latest Xcode to /Applications and selects it with
+#                `sudo xcode-select -s`.
 # =============================================================================
 set -euo pipefail
 IFS=$'\n\t'
@@ -125,7 +129,31 @@ ensure_homebrew() {
   echo "✅ Homebrew installed: $(brew --version | head -n1)"
 }
 
-echo "🚀 Bootstrapping macOS prerequisites (Command Line Tools + Homebrew)..."
+# -----------------------------------------------------------------------------
+# ensure_xcode
+#   Installs the latest full Xcode with `xcodes` (third-party; installed via
+#   Homebrew), selects it as the active developer directory, and prints the
+#   Swift version as a check. Requires Homebrew, so it runs after
+#   ensure_homebrew. `xcodes install --latest` skips a version that is already
+#   installed.
+# -----------------------------------------------------------------------------
+ensure_xcode() {
+  if ! command -v xcodes &>/dev/null; then
+    echo "🔧 Installing xcodes..."
+    brew install xcodes
+  fi
+
+  echo "🔧 Installing the latest Xcode..."
+  xcodes install --latest
+
+  echo "🔧 Selecting /Applications/Xcode.app as the active developer directory..."
+  sudo xcode-select -s /Applications/Xcode.app
+
+  echo "✅ Xcode ready: $(swift --version 2>&1 | head -n1)"
+}
+
+echo "🚀 Bootstrapping macOS prerequisites (Command Line Tools + Homebrew + Xcode)..."
 ensure_command_line_tools
 ensure_homebrew
+ensure_xcode
 echo "✅ macOS prerequisites ready."
